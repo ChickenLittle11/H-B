@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. — Assistente Vocale</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: #0b1426;
+      --panel-2: #101d36;
+      --border: #1e3357;
+      --text: #e6f1ff;
+      --muted: #7f9cc2;
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.55);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+      --violet: #a855f7;
+      --user-bubble: #1d4ed8;
+      --assistant-bubble: #132340;
+      --reminder-bubble: #2b1d07;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 25% 15%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(168, 85, 247, 0.09), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(11, 20, 38, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.22em;
+      color: #bae6fd;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .voice-select, .toggle-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .toggle-btn.active {
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #bae6fd;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.18);
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+    .badge.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .badge.warn { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+
+    .chat-col {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* ---------- JARVIS HOLOGRAPHIC STAGE ---------- */
+    .jarvis-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid rgba(30, 51, 87, 0.65);
+      background: linear-gradient(180deg, rgba(11, 20, 38, 0.75), rgba(5, 10, 20, 0.3));
+      position: relative;
+      flex-shrink: 0;
+    }
+    .orb-wrapper {
+      position: relative;
+      width: 164px;
+      height: 164px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #wave-canvas {
+      position: absolute;
+      inset: 0;
+      width: 164px;
+      height: 164px;
+      pointer-events: none;
+    }
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .ring-outer {
+      width: 136px;
+      height: 136px;
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      animation: spin 18s linear infinite;
+    }
+    .ring-mid {
+      width: 108px;
+      height: 108px;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      border-top-color: var(--cyan);
+      border-bottom-color: transparent;
+      animation: spin-rev 9s linear infinite;
+    }
+    .core {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #e0f2fe, #38bdf8 45%, #0369a1 85%);
+      box-shadow: 0 0 28px var(--cyan-glow), inset 0 0 18px rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      transition: transform 0.15s ease, background 0.25s, box-shadow 0.25s;
+      animation: breathe 3.2s ease-in-out infinite;
+    }
+    .orb-wrapper:hover .core { transform: scale(1.06); }
+
+    /* States */
+    .jarvis-stage.listening .ring-outer {
+      border-color: rgba(244, 63, 94, 0.75);
+      animation-duration: 5s;
+    }
+    .jarvis-stage.listening .ring-mid {
+      border-top-color: var(--red);
+      border-color: rgba(244, 63, 94, 0.45);
+      border-bottom-color: transparent;
+      animation-duration: 3s;
+    }
+    .jarvis-stage.listening .core {
+      background: radial-gradient(circle at 35% 35%, #ffe4e6, #fb7185 45%, #be123c 85%);
+      box-shadow: 0 0 36px rgba(244, 63, 94, 0.8), inset 0 0 18px rgba(255, 255, 255, 0.6);
+      animation: none;
+    }
+
+    .jarvis-stage.thinking .ring-outer {
+      border-color: rgba(168, 85, 247, 0.75);
+      animation-duration: 2.2s;
+    }
+    .jarvis-stage.thinking .ring-mid {
+      border-top-color: var(--violet);
+      border-color: rgba(56, 189, 248, 0.55);
+      border-bottom-color: transparent;
+      animation-duration: 1.4s;
+    }
+    .jarvis-stage.thinking .core {
+      background: radial-gradient(circle at 35% 35%, #f3e8ff, #a855f7 50%, #1d4ed8 90%);
+      box-shadow: 0 0 32px rgba(168, 85, 247, 0.75);
+    }
+
+    .jarvis-stage.speaking .ring-outer {
+      border-color: rgba(34, 197, 94, 0.7);
+      animation-duration: 6s;
+    }
+    .jarvis-stage.speaking .ring-mid {
+      border-top-color: #34d399;
+      border-color: rgba(56, 189, 248, 0.6);
+      border-bottom-color: transparent;
+      animation-duration: 3.5s;
+    }
+    .jarvis-stage.speaking .core {
+      background: radial-gradient(circle at 35% 35%, #ecfeff, #22d3ee 45%, #059669 90%);
+      box-shadow: 0 0 40px rgba(34, 211, 238, 0.85);
+      animation: none;
+    }
+
+    .jarvis-status {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .jarvis-stage.listening .jarvis-status { color: #fda4af; }
+    .jarvis-stage.thinking .jarvis-status { color: #d8b4fe; }
+    .jarvis-stage.speaking .jarvis-status { color: #6ee7b7; }
+    .jarvis-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin-rev { to { transform: rotate(-360deg); } }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+
+    /* ---------- CHAT ---------- */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 460px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .empty-state h2 { color: var(--text); margin-bottom: 6px; font-size: 1.1rem; }
+    .sample-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: border-color 0.15s;
+    }
+    .chip:hover { border-color: var(--cyan); }
+
+    .msg {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.94rem;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--assistant-bubble);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.reminder {
+      align-self: center;
+      background: var(--reminder-bubble);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      color: #fde68a;
+      max-width: 92%;
+      font-weight: 600;
+    }
+    .msg-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 5px;
+    }
+    .msg-time {
+      font-size: 0.69rem;
+      opacity: 0.65;
+    }
+    .replay-btn {
+      background: transparent;
+      border: none;
+      color: var(--cyan);
+      cursor: pointer;
+      font-size: 0.78rem;
+      opacity: 0.8;
+      padding: 0 2px;
+    }
+    .replay-btn:hover { opacity: 1; }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
+    .composer input {
+      flex: 1;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 11px 14px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+    .composer input:focus { border-color: var(--cyan); }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #0284c7;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-mic {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0 14px;
+      font-size: 1.1rem;
+    }
+    .btn-mic.recording {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    /* ---------- SIDEBAR ---------- */
+    aside {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    aside h3 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-title { font-weight: 600; font-size: 0.9rem; }
+    .card-meta { font-size: 0.77rem; color: var(--cyan); margin-top: 3px; }
+    .btn-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 2px 6px;
+    }
+    .btn-del:hover { color: var(--red); }
+    .muted-note { font-size: 0.82rem; color: var(--muted); }
+
+    /* ---------- PIN LOCK OVERLAY ---------- */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(5, 10, 20, 0.96);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-overlay.visible { display: flex; }
+    .pin-box {
+      width: 100%;
+      max-width: 340px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.16);
+    }
+    .pin-box h2 { letter-spacing: 0.18em; color: #bae6fd; margin-bottom: 6px; font-size: 1.05rem; }
+    .pin-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+    .pin-box input {
+      width: 100%;
+      text-align: center;
+      letter-spacing: 0.35em;
+      font-size: 1.25rem;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .pin-box input:focus { border-color: var(--cyan); }
+    .pin-box button { width: 100%; padding: 11px; font-size: 0.95rem; }
+    .pin-err { color: #fda4af; font-size: 0.8rem; margin-top: 8px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div id="pin-overlay" class="pin-overlay">
+    <form class="pin-box" id="pin-form">
+      <h2>🔒 J.A.R.V.I.S.</h2>
+      <p>Inserisci il PIN di accesso personale</p>
+      <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" />
+      <button type="submit" class="btn">Sblocca</button>
+      <div id="pin-err" class="pin-err"></div>
+    </form>
+  </div>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span>J.A.R.V.I.S.</span>
+    </div>
+    <div class="controls">
+      <button id="voice-toggle" class="toggle-btn active" title="Attiva/disattiva la voce di Jarvis">🔊 Voce: ON</button>
+      <select id="voice-select" class="voice-select" title="Scegli la voce di Jarvis">
+        <option value="it-IT-GiuseppeMultilingualNeural">Giuseppe HD (Italiano pulito)</option>
+        <option value="en-US-AndrewMultilingualNeural">Andrew HD (Stile Stark / Copilot)</option>
+        <option value="en-US-BrianMultilingualNeural">Brian HD (Caldo naturale)</option>
+        <option value="it-IT-DiegoNeural">Diego (Classico)</option>
+        <option value="it-IT-ElsaNeural">Elsa (Femminile)</option>
+      </select>
+      <span id="badge-gemini" class="badge">Gemini: ...</span>
+      <span id="badge-wa" class="badge">WhatsApp: ...</span>
+      <span id="badge-db" class="badge">DB: ...</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="chat-col">
+      <!-- Nucleo olografico animato di Jarvis -->
+      <div class="jarvis-stage" id="jarvis-stage">
+        <div class="orb-wrapper" id="jarvis-orb" title="Clicca per parlare con Jarvis (o per fermarlo)">
+          <canvas id="wave-canvas" width="164" height="164"></canvas>
+          <div class="ring ring-outer"></div>
+          <div class="ring ring-mid"></div>
+          <div class="core" id="orb-core">🎙️</div>
+        </div>
+        <div class="jarvis-status" id="jarvis-status">PRONTO</div>
+        <div class="jarvis-hint" id="jarvis-hint">Clicca il nucleo di Jarvis per parlare — la nota vocale verrà trascritta</div>
+      </div>
+
+      <div id="messages"></div>
+
+      <form class="composer" id="chat-form">
+        <button type="button" class="btn btn-mic" id="mic-btn" title="Clicca per parlare con Jarvis">🎤</button>
+        <input
+          id="msg-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Scrivi o clicca il nucleo sopra per parlare con Jarvis..."
+        />
+        <button type="submit" class="btn" id="send-btn">Invia</button>
+      </form>
+    </section>
+
+    <aside>
+      <div>
+        <h3>Promemoria Attivi</h3>
+        <div id="reminders-list"><p class="muted-note">Nessun promemoria attivo.</p></div>
+      </div>
+      <div>
+        <h3>Preferenze Memorizzate</h3>
+        <div id="prefs-list"><p class="muted-note">Nessuna preferenza salvata.</p></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const stageEl = document.getElementById("jarvis-stage");
+    const orbEl = document.getElementById("jarvis-orb");
+    const orbCoreEl = document.getElementById("orb-core");
+    const statusEl = document.getElementById("jarvis-status");
+    const hintEl = document.getElementById("jarvis-hint");
+    const canvas = document.getElementById("wave-canvas");
+    const ctx2d = canvas.getContext("2d");
+
+    const messagesEl = document.getElementById("messages");
+    const remindersEl = document.getElementById("reminders-list");
+    const prefsEl = document.getElementById("prefs-list");
+    const inputEl = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
+    const micBtn = document.getElementById("mic-btn");
+    const formEl = document.getElementById("chat-form");
+    const voiceToggleBtn = document.getElementById("voice-toggle");
+    const voiceSelectEl = document.getElementById("voice-select");
+
+    let voiceEnabled = true;
+    let jarvisState = "idle"; // idle | listening | thinking | speaking
+    let lastReminderMsgId = -1;
+    let lastRenderedCount = -1;
+    let initialLoadDone = false;
+
+    // Audio / Recording / Visualizer
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let activeAudio = null;
+    let audioCtx = null;
+    let analyser = null;
+    let analyserData = null;
+    let micStream = null;
+
+    function setJarvisState(state, hintText = "") {
+      jarvisState = state;
+      stageEl.classList.remove("listening", "thinking", "speaking");
+      if (state !== "idle") stageEl.classList.add(state);
+
+      if (state === "idle") {
+        statusEl.textContent = "PRONTO";
+        orbCoreEl.textContent = "🎙️";
+        hintEl.textContent = hintText || "Clicca il nucleo di Jarvis per parlare — la nota vocale verrà trascritta";
+      } else if (state === "listening") {
+        statusEl.textContent = "TI ASCOLTO...";
+        orbCoreEl.textContent = "⏹️";
+        hintEl.textContent = hintText || "Parla pure, poi clicca di nuovo sul nucleo per inviare";
+      } else if (state === "thinking") {
+        statusEl.textContent = "TRASCRIVO E PENSO...";
+        orbCoreEl.textContent = "⚡";
+        hintEl.textContent = hintText || "Jarvis sta elaborando la tua richiesta...";
+      } else if (state === "speaking") {
+        statusEl.textContent = "JARVIS STA PARLANDO";
+        orbCoreEl.textContent = "🔊";
+        hintEl.textContent = hintText || "Clicca il nucleo per interrompere la voce";
+      }
+    }
+
+    // ---------- Canvas radial audio wave animation ----------
+    function drawWaveLoop(ts) {
+      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      let energy = 0;
+      if (analyser && analyserData && (jarvisState === "listening" || jarvisState === "speaking")) {
+        analyser.getByteFrequencyData(analyserData);
+        let sum = 0;
+        for (let i = 0; i < analyserData.length; i++) sum += analyserData[i];
+        energy = (sum / analyserData.length) / 255;
+      } else if (jarvisState === "speaking") {
+        energy = 0.25 + 0.18 * Math.abs(Math.sin(ts / 120));
+      } else if (jarvisState === "thinking") {
+        energy = 0.14 + 0.08 * Math.sin(ts / 180);
+      }
+
+      if (energy > 0.01) {
+        const bars = 40;
+        const baseR = 54;
+        const color =
+          jarvisState === "listening" ? "rgba(251, 113, 133, 0.85)" :
+          jarvisState === "speaking" ? "rgba(52, 211, 153, 0.9)" :
+          "rgba(168, 85, 247, 0.7)";
+
+        ctx2d.strokeStyle = color;
+        ctx2d.lineWidth = 2.4;
+        ctx2d.lineCap = "round";
+
+        for (let i = 0; i < bars; i++) {
+          const angle = (i / bars) * Math.PI * 2 + ts * 0.0008;
+          let mag = energy;
+          if (analyserData && analyser) {
+            const bin = analyserData[i % analyserData.length] / 255;
+            mag = Math.max(0.05, bin * 0.95);
+          } else {
+            mag = energy * (0.6 + 0.4 * Math.sin(ts * 0.008 + i * 0.7));
+          }
+          const len = 4 + mag * 24;
+          const x1 = cx + Math.cos(angle) * baseR;
+          const y1 = cy + Math.sin(angle) * baseR;
+          const x2 = cx + Math.cos(angle) * (baseR + len);
+          const y2 = cy + Math.sin(angle) * (baseR + len);
+          ctx2d.beginPath();
+          ctx2d.moveTo(x1, y1);
+          ctx2d.lineTo(x2, y2);
+          ctx2d.stroke();
+        }
+
+        if (jarvisState === "listening" || jarvisState === "speaking") {
+          const scale = 1 + Math.min(0.16, energy * 0.25);
+          orbCoreEl.style.transform = `scale(${scale.toFixed(3)})`;
+        }
+      } else {
+        orbCoreEl.style.transform = "";
+      }
+
+      requestAnimationFrame(drawWaveLoop);
+    }
+    requestAnimationFrame(drawWaveLoop);
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function stopSpeaking() {
+      if (activeAudio) {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+        activeAudio = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      analyser = null;
+      analyserData = null;
+      if (jarvisState === "speaking") {
+        setJarvisState("idle");
+      }
+    }
+
+    function speakFallbackBrowser(text) {
+      if (!("speechSynthesis" in window)) {
+        setJarvisState("idle");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "it-IT";
+      const voices = window.speechSynthesis.getVoices();
+      const itVoice = voices.find(v => v.lang.toLowerCase().startsWith("it"));
+      if (itVoice) utter.voice = itVoice;
+      utter.onstart = () => setJarvisState("speaking");
+      utter.onend = () => setJarvisState("idle");
+      utter.onerror = () => setJarvisState("idle");
+      window.speechSynthesis.speak(utter);
+    }
+
+    let savedPin = localStorage.getItem("jarvis_pin") || "";
+    const pinOverlay = document.getElementById("pin-overlay");
+    const pinForm = document.getElementById("pin-form");
+    const pinInput = document.getElementById("pin-input");
+    const pinErr = document.getElementById("pin-err");
+
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (savedPin) h["X-Jarvis-Pin"] = savedPin;
+      return h;
+    }
+
+    function showPinOverlay(msg = "") {
+      pinErr.textContent = msg;
+      pinOverlay.classList.add("visible");
+      setTimeout(() => pinInput.focus(), 50);
+    }
+
+    function hidePinOverlay() {
+      pinOverlay.classList.remove("visible");
+      pinErr.textContent = "";
+    }
+
+    async function loadVoices() {
+      try {
+        const resp = await fetch("/api/voices");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const voices = data.voices || {};
+        const entries = Object.entries(voices);
+        if (!entries.length) return;
+        const storedVoice = localStorage.getItem("jarvis_voice");
+        voiceSelectEl.innerHTML = entries
+          .map(([id, label]) => `<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`)
+          .join("");
+        if (storedVoice && voices[storedVoice]) {
+          voiceSelectEl.value = storedVoice;
+        } else if (data.default && voices[data.default]) {
+          voiceSelectEl.value = data.default;
+        }
+      } catch {}
+    }
+
+    voiceSelectEl.addEventListener("change", () => {
+      localStorage.setItem("jarvis_voice", voiceSelectEl.value);
+    });
+
+    async function speakText(text, force = false) {
+      if (!text || (!voiceEnabled && !force)) return;
+      stopSpeaking();
+      setJarvisState("speaking");
+
+      try {
+        const resp = await fetch("/api/tts", {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ text, voice: voiceSelectEl.value })
+        });
+        if (!resp.ok) throw new Error("TTS non disponibile");
+
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        activeAudio = audio;
+
+        try {
+          const ctx = ensureAudioContext();
+          if (ctx) {
+            const src = ctx.createMediaElementSource(audio);
+            analyser = ctx.createAnalyser();
+            analyser.fftSize = 128;
+            analyserData = new Uint8Array(analyser.frequencyBinCount);
+            src.connect(analyser);
+            analyser.connect(ctx.destination);
+          }
+        } catch {
+          analyser = null;
+        }
+
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          if (activeAudio === audio) activeAudio = null;
+          analyser = null;
+          analyserData = null;
+          setJarvisState("idle");
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          speakFallbackBrowser(text);
+        };
+
+        await audio.play();
+      } catch {
+        speakFallbackBrowser(text);
+      }
+    }
+
+    // ---------- Helpers ----------
+    function formatIsoLocal(isoStr) {
+      try {
+        const d = new Date(isoStr);
+        return d.toLocaleString("it-IT", {
+          day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+        });
+      } catch {
+        return isoStr;
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function renderMessages(messages) {
+      if (!messages.length) {
+        messagesEl.innerHTML = `
+          <div class="empty-state">
+            <h2>Ciao! Sono J.A.R.V.I.S. 2.0</h2>
+            <p>Clicca il nucleo luminoso per parlarmi a voce, oppure prova una di queste funzioni:</p>
+            <div class="sample-chips">
+              <button class="chip" data-text="Ricordami di bere tanto e stasera alle 21:00 di andare in palestra">⏰ Promemoria + Palestra</button>
+              <button class="chip" data-text="Aggiungi pollo, riso e uova alla lista della spesa">🛒 Lista spesa</button>
+              <button class="chip" data-text="Ho speso 45 euro di benzina">💸 Registra spesa</button>
+              <button class="chip" data-text="Che tempo fa oggi a Milano?">☀️ Meteo live</button>
+            </div>
+          </div>`;
+        messagesEl.querySelectorAll(".chip").forEach(btn => {
+          btn.addEventListener("click", () => sendText(btn.dataset.text));
+        });
+        initialLoadDone = true;
+        return;
+      }
+
+      const shouldScroll = messages.length !== lastRenderedCount;
+      lastRenderedCount = messages.length;
+
+      messagesEl.innerHTML = messages.map(m => {
+        const canSpeak = m.role === "assistant" || m.role === "reminder";
+        const replay = canSpeak
+          ? `<button class="replay-btn" title="Riascolta con la voce di Jarvis" data-say="${escapeHtml(m.content)}">🔊</button>`
+          : "";
+        return `
+          <div class="msg ${escapeHtml(m.role)}">
+            ${escapeHtml(m.content)}
+            <div class="msg-footer">
+              ${replay}
+              <span class="msg-time">${formatIsoLocal(m.created_at)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      messagesEl.querySelectorAll(".replay-btn").forEach(btn => {
+        btn.addEventListener("click", () => speakText(btn.dataset.say, true));
+      });
+
+      if (shouldScroll) {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      const latestReminder = [...messages].reverse().find(m => m.role === "reminder");
+      if (latestReminder) {
+        if (initialLoadDone && latestReminder.id > lastReminderMsgId) {
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("J.A.R.V.I.S.", { body: latestReminder.content });
+          }
+          speakText(latestReminder.content);
+        }
+        lastReminderMsgId = latestReminder.id;
+      }
+      initialLoadDone = true;
+    }
+
+    function renderReminders(reminders) {
+      if (!reminders.length) {
+        remindersEl.innerHTML = `<p class="muted-note">Nessun promemoria attivo.</p>`;
+        return;
+      }
+      remindersEl.innerHTML = reminders.map(r => {
+        let meta = `⏰ ${formatIsoLocal(r.remind_at)}`;
+        if (r.status === "awaiting_confirmation") {
+          meta = `⏳ In attesa di conferma ("fatto")`;
+        } else if (r.recurrence) {
+          meta = `🔄 Ricorrente (${escapeHtml(r.recurrence)}) • ${formatIsoLocal(r.remind_at)}`;
+        } else if (r.repeat_interval_minutes > 0) {
+          meta = `🔁 Ogni ${r.repeat_interval_minutes} min • prossimo ${formatIsoLocal(r.remind_at)}`;
+        }
+        return `
+          <div class="card">
+            <div>
+              <div class="card-title">${escapeHtml(r.title)}</div>
+              <div class="card-meta">${meta}</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-del" style="color:#4ade80;" title="Segna come fatto" onclick="completeReminder(${r.id})">✓</button>
+              <button class="btn-del" title="Cancella" onclick="deleteReminder(${r.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPrefs(prefs) {
+      const entries = Object.entries(prefs || {});
+      if (!entries.length) {
+        prefsEl.innerHTML = `<p class="muted-note">Nessuna preferenza salvata.</p>`;
+        return;
+      }
+      prefsEl.innerHTML = entries.map(([k, v]) => `
+        <div class="card">
+          <div>
+            <div class="card-title">${escapeHtml(k)}</div>
+            <div class="card-meta">${escapeHtml(v)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderStatus(status) {
+      const bGemini = document.getElementById("badge-gemini");
+      const bWa = document.getElementById("badge-wa");
+      const bDb = document.getElementById("badge-db");
+
+      bGemini.textContent = status.gemini_configured ? `Gemini: ${status.model}` : "Gemini: chiave mancante";
+      bGemini.className = "badge " + (status.gemini_configured ? "ok" : "warn");
+
+      bWa.textContent = status.whatsapp_configured ? "WhatsApp: collegato" : "WhatsApp: non collegato";
+      bWa.className = "badge " + (status.whatsapp_configured ? "ok" : "");
+
+      bDb.textContent = `DB: ${status.database}`;
+      bDb.className = "badge ok";
+    }
+
+    async function refreshState() {
+      try {
+        const resp = await fetch("/api/state", { headers: authHeaders() });
+        if (resp.status === 401) {
+          showPinOverlay();
+          return;
+        }
+        if (!resp.ok) return;
+        hidePinOverlay();
+        const data = await resp.json();
+        renderMessages(data.messages || []);
+        renderReminders(data.reminders || []);
+        renderPrefs(data.preferences || {});
+        if (data.status) renderStatus(data.status);
+      } catch (e) {
+        console.error("Errore refresh:", e);
+      }
+    }
+
+    async function completeReminder(id) {
+      await fetch(`/api/reminders/${id}/complete`, { method: "POST", headers: authHeaders() });
+      await refreshState();
+    }
+
+    async function deleteReminder(id) {
+      await fetch(`/api/reminders/${id}`, { method: "DELETE", headers: authHeaders() });
+      await refreshState();
+    }
+
+    async function sendText(text) {
+      const trimmed = (text || "").trim();
+      if (!trimmed) return;
+      ensureAudioContext();
+      stopSpeaking();
+      inputEl.value = "";
+      sendBtn.disabled = true;
+      setJarvisState("thinking", "Elaboro la richiesta...");
+      try {
+        const resp = await fetch("/api/chat", {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ message: trimmed })
+        });
+        if (resp.status === 401) {
+          showPinOverlay("Sessione bloccata: inserisci il PIN.");
+          setJarvisState("idle");
+          return;
+        }
+        const data = await resp.json();
+        await refreshState();
+        if (data.reply && voiceEnabled) {
+          speakText(data.reply);
+        } else {
+          setJarvisState("idle");
+        }
+      } catch {
+        setJarvisState("idle");
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    async function toggleVoiceRecording() {
+      ensureAudioContext();
+
+      if (jarvisState === "speaking") {
+        stopSpeaking();
+        return;
+      }
+
+      if (!isRecording) {
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(micStream);
+
+          try {
+            const ctx = ensureAudioContext();
+            if (ctx) {
+              const src = ctx.createMediaStreamSource(micStream);
+              analyser = ctx.createAnalyser();
+              analyser.fftSize = 128;
+              analyserData = new Uint8Array(analyser.frequencyBinCount);
+              src.connect(analyser);
+            }
+          } catch {
+            analyser = null;
+          }
+
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = async () => {
+            if (micStream) {
+              micStream.getTracks().forEach(t => t.stop());
+              micStream = null;
+            }
+            analyser = null;
+            analyserData = null;
+
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            const fd = new FormData();
+            fd.append("audio", blob, "voice.webm");
+            sendBtn.disabled = true;
+            setJarvisState("thinking", "Trascrivo la nota vocale ed eseguo...");
+            try {
+              const resp = await fetch("/api/chat/audio", {
+                method: "POST",
+                headers: authHeaders(),
+                body: fd
+              });
+              if (resp.status === 401) {
+                showPinOverlay("Inserisci il PIN per continuare.");
+                setJarvisState("idle");
+                return;
+              }
+              const data = await resp.json();
+              await refreshState();
+              if (data.reply && voiceEnabled) {
+                speakText(data.reply);
+              } else {
+                setJarvisState("idle");
+              }
+            } catch {
+              setJarvisState("idle");
+            } finally {
+              sendBtn.disabled = false;
+            }
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          micBtn.classList.add("recording");
+          micBtn.textContent = "⏹️";
+          setJarvisState("listening");
+        } catch (err) {
+          alert("Impossibile accedere al microfono: " + err.message);
+          setJarvisState("idle");
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        micBtn.classList.remove("recording");
+        micBtn.textContent = "🎤";
+      }
+    }
+
+    pinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const attempt = pinInput.value.trim();
+      if (!attempt) return;
+      const resp = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: attempt })
+      });
+      if (resp.ok) {
+        savedPin = attempt;
+        localStorage.setItem("jarvis_pin", savedPin);
+        pinInput.value = "";
+        hidePinOverlay();
+        await refreshState();
+      } else {
+        pinErr.textContent = "PIN errato. Riprova.";
+        pinInput.select();
+      }
+    });
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendText(inputEl.value);
+    });
+    micBtn.addEventListener("click", toggleVoiceRecording);
+    orbEl.addEventListener("click", toggleVoiceRecording);
+
+    voiceToggleBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggleBtn.textContent = voiceEnabled ? "🔊 Voce: ON" : "🔇 Voce: OFF";
+      voiceToggleBtn.classList.toggle("active", voiceEnabled);
+      if (!voiceEnabled) stopSpeaking();
+    });
+
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+
+    loadVoices();
+    refreshState();
+    setInterval(refreshState, 4000);
+  </script>
+</body>
+</html>

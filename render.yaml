@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: jarvis-assistant
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: DATABASE_URL
+        sync: false
+      - key: TIMEZONE
+        value: Europe/Rome
+      - key: USER_NAME
+        value: Mario
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        value: jarvis-verifica-2026
+      - key: WHATSAPP_ALLOWED_NUMBERS
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: ENABLE_INTERNAL_SCHEDULER
+        value: "true"
